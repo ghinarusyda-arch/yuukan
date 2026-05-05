@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yuukan na Toshokan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box} body{margin:0;font-family:'Montserrat',sans-serif;color:#2f2142;background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.55)),url('https://images.unsplash.com/photo-1468327768560-75b778cbb551?auto=format&fit=crop&w=1600&q=80') center/cover fixed;min-height:100vh}
+    .overlay{min-height:100vh;padding:28px 18px 60px;position:relative;overflow:hidden}
+    .bubble{position:absolute;border-radius:50%;background:rgba(255,255,255,.42);backdrop-filter:blur(3px);animation:float 8s infinite ease-in-out;z-index:2}
+    .bubble:nth-child(1){width:90px;height:90px;top:20px;left:6%}.bubble:nth-child(2){width:120px;height:120px;top:30px;right:10%;animation-delay:1s}.bubble:nth-child(3){width:55px;height:55px;top:110px;left:28%;animation-delay:2s}.bubble:nth-child(4){width:70px;height:70px;top:85px;right:32%;animation-delay:3s}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-24px)}}
+    .container{position:relative;z-index:3;max-width:1150px;margin:0 auto;background:linear-gradient(135deg,rgba(255,255,255,.84),rgba(245,235,255,.93));border-radius:30px;padding:28px;box-shadow:0 20px 45px rgba(87,45,130,.18)}
+    h1{text-align:center;margin:0;font-weight:800;font-size:clamp(2rem,5vw,3.4rem);color:#5d2d91}.subtitle{text-align:center;max-width:760px;margin:10px auto 22px;color:#55376f;line-height:1.6}
+    .toolbar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px} input{flex:1;padding:13px 14px;border-radius:14px;border:1px solid #d9c6f4;font-family:inherit;background:rgba(255,255,255,.88)}
+    button{border:none;border-radius:14px;padding:13px 16px;font-family:inherit;font-weight:700;cursor:pointer}.primary{background:linear-gradient(135deg,#8b5cf6,#d8b4fe);color:white}.secondary{background:rgba(255,255,255,.85);color:#5d2d91}
+    .books{display:flex;flex-direction:column;gap:16px}.book-item{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.88);padding:14px;border-radius:24px;box-shadow:0 10px 22px rgba(93,45,145,.09);cursor:pointer}
+    .book-item img{width:76px;height:104px;object-fit:cover;border-radius:14px;flex-shrink:0}.book-meta h3{margin:0 0 6px}.book-meta p{margin:3px 0;font-size:14px}
+    dialog{border:none;border-radius:20px;padding:22px;font-family:inherit;max-width:480px;width:92%} dialog::backdrop{background:rgba(0,0,0,.35)}
+    .detail-cover{width:120px;height:170px;object-fit:cover;border-radius:16px;display:block;margin:0 auto 14px}
+    textarea{width:100%;min-height:100px;padding:13px 14px;border-radius:14px;border:1px solid #d9c6f4;font-family:inherit;resize:vertical}
+  </style>
+</head>
+<body>
+<div class="overlay">
+  <div class="bubble"></div><div class="bubble"></div><div class="bubble"></div><div class="bubble"></div>
+  <div class="container">
+    <h1>🌷 Yuukan na Toshokan</h1>
+    <p class="subtitle">Digital libraries serve as a modern solution to enhance literacy in the technological era</p>
+
+    <div class="toolbar">
+      <input id="searchInput" type="text" placeholder="Cari judul, pengarang, kategori...">
+      <button class="primary" onclick="formDialog.showModal()">+ Tambah Koleksi</button>
+    </div>
+
+    <div class="books" id="bookList"></div>
+  </div>
+</div>
+
+<dialog id="formDialog">
+  <h3>Tambah / Edit Koleksi</h3>
+  <div style="display:grid;gap:10px">
+    <input id="judul" placeholder="Judul">
+    <input id="pengarang" placeholder="Pengarang">
+    <input id="tahun" placeholder="Tahun">
+    <input id="kategori" placeholder="Kategori">
+    <input id="gambar" placeholder="Link gambar cover buku">
+    <textarea id="sinopsis" placeholder="Sinopsis"></textarea>
+    <button class="primary" id="saveBtn">Simpan</button>
+  </div>
+</dialog>
+
+<dialog id="detailDialog"></dialog>
+
+<dialog id="confirmDialog">
+  <p>Anda yakin menghapus buku ini?</p>
+  <div style="display:flex;gap:8px"><button class="primary" id="confirmYes">Ya</button><button class="secondary" id="confirmNo">Tidak</button></div>
+</dialog>
+
+<script>
+const defaultBooks=[{id:Date.now(),judul:'The Midnight Library',pengarang:'Matt Haig',tahun:'2020',kategori:'Fiksi',sinopsis:'Sebuah kisah tentang pilihan hidup, kemungkinan tak terbatas, dan makna penyesalan.',gambar:'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=800&q=80'}];
+let books=JSON.parse(localStorage.getItem('yuukanBooks'))||defaultBooks, editId=null, deleteId=null;
+const bookList=document.getElementById('bookList'), searchInput=document.getElementById('searchInput'), formDialog=document.getElementById('formDialog'), detailDialog=document.getElementById('detailDialog'), confirmDialog=document.getElementById('confirmDialog');
+const persist=()=>localStorage.setItem('yuukanBooks',JSON.stringify(books));
+function render(filter=''){const k=filter.toLowerCase();const filtered=books.filter(b=>[b.judul,b.pengarang,b.kategori,b.sinopsis].some(v=>v.toLowerCase().includes(k)));bookList.innerHTML=filtered.map(b=>`<div class="book-item" onclick="showDetail(${b.id})"><img src="${b.gambar}"><div class="book-meta"><h3>${b.judul}</h3><p>${b.pengarang}</p><p>${b.kategori}</p></div><button class="secondary" onclick="event.stopPropagation();editBook(${b.id})">Edit</button><button class="primary" onclick="event.stopPropagation();askDelete(${b.id})">Hapus</button></div>`).join('')||'<p>Tidak ada buku ditemukan.</p>'}
+function resetForm(){['judul','pengarang','tahun','kategori','gambar','sinopsis'].forEach(id=>document.getElementById(id).value='');editId=null}
+saveBtn.onclick=()=>{const data={judul:judul.value.trim(),pengarang:pengarang.value.trim(),tahun:tahun.value.trim(),kategori:kategori.value.trim(),gambar:gambar.value.trim(),sinopsis:sinopsis.value.trim()};if(Object.values(data).some(v=>!v))return;if(editId){books=books.map(b=>b.id===editId?{...b,...data}:b)}else{books.unshift({id:Date.now(),...data})}persist();render(searchInput.value);resetForm();formDialog.close()}
+window.editBook=id=>{const b=books.find(x=>x.id===id);if(!b)return;editId=id;judul.value=b.judul;pengarang.value=b.pengarang;tahun.value=b.tahun;kategori.value=b.kategori;gambar.value=b.gambar;sinopsis.value=b.sinopsis;formDialog.showModal()}
+window.showDetail=id=>{const b=books.find(x=>x.id===id);detailDialog.innerHTML=`<img class="detail-cover" src="${b.gambar}"><h3>${b.judul}</h3><p><b>Tahun:</b> ${b.tahun}</p><p><b>Pengarang:</b> ${b.pengarang}</p><p><b>Kategori:</b> ${b.kategori}</p><p><b>Sinopsis:</b><br>${b.sinopsis}</p>`;detailDialog.showModal()}
+window.askDelete=id=>{deleteId=id;confirmDialog.showModal()}
+confirmYes.onclick=()=>{books=books.filter(b=>b.id!==deleteId);persist();render(searchInput.value);confirmDialog.close()}
+confirmNo.onclick=()=>confirmDialog.close();
+searchInput.addEventListener('input',e=>render(e.target.value));persist();render();
+</script>
+</body>
+</html>
